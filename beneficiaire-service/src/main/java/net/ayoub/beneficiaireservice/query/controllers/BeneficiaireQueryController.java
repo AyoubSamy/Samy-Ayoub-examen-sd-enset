@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 @RestController
@@ -25,8 +24,8 @@ public class BeneficiaireQueryController {
     }
 
     @GetMapping("/all")
-    public CompletableFuture<List<Beneficiaire>> lister() {
-        return queryGateway.query(new ListerBeneficiairesQuery(), ResponseTypes.multipleInstancesOf(Beneficiaire.class));
+    public CompletableFuture<Beneficiaire[]> lister() {
+        return queryGateway.query(new ListerBeneficiairesQuery(), ResponseTypes.instanceOf(Beneficiaire[].class));
     }
 
     @GetMapping("/{id}")

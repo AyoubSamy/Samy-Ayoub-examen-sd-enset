@@ -7,7 +7,6 @@ import net.ayoub.beneficiaireservice.query.repository.BeneficiaireRepository;
 import org.axonframework.queryhandling.QueryHandler;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
 import java.util.Optional;
 
 @Component
@@ -20,8 +19,8 @@ public class BeneficiaireQueryHandler {
     }
 
     @QueryHandler
-    public List<Beneficiaire> handle(ListerBeneficiairesQuery requete) {
-        return repository.findAll();
+    public Beneficiaire[] handle(ListerBeneficiairesQuery requete) {
+        return repository.findAll().toArray(Beneficiaire[]::new);
     }
 
     @QueryHandler
