@@ -31,11 +31,11 @@ cd beneficiaire-service
 mvn spring-boot:run
 ```
 
-### Scénarios à capturer dans Postman
+### Scénarios à capturer dans Swagger UI
 
-Définir la base d’URL à `http://localhost:8081`. Créer le dossier `output/docs/screenshots/` et y enregistrer les captures. Chaque capture doit montrer la méthode, l’URL et la réponse.
+Ouvrir [Swagger UI](http://localhost:8081/swagger-ui/index.html). Pour chaque scénario, déplier l’opération, cliquer sur **Try it out**, renseigner les champs nécessaires et cliquer sur **Execute**. Créer le dossier `output/docs/screenshots/` et y enregistrer les captures. Chaque capture doit montrer la méthode, l’URL et la réponse dans **Server response**. La [spécification OpenAPI JSON](http://localhost:8081/v3/api-docs) décrit les opérations.
 
-1. **Création** — Envoyer `POST /commands/beneficiaires/add` avec `Body → raw → JSON` et le corps ci-dessous. Capturer la réponse `201 Created` et l’identifiant retourné. Nom du fichier `q3-01-creation.png`.
+1. **Création** — Exécuter `POST /commands/beneficiaires/add` avec le corps JSON ci-dessous. Capturer la réponse `201 Created` et l’identifiant retourné. Nom du fichier `q3-01-creation.png`.
 
    ```json
    {"nom":"Test","prenom":"POC","rib":"001234567890123456789012","type":"PHYSIQUE"}

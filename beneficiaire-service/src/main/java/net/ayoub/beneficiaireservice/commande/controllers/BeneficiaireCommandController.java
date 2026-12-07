@@ -1,5 +1,6 @@
 package net.ayoub.beneficiaireservice.commande.controllers;
 
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import net.ayoub.beneficiaireservice.commande.commandes.CreerBeneficiaireCommand;
 import net.ayoub.beneficiaireservice.dto.CreerBeneficiaireRequest;
 import org.axonframework.commandhandling.CommandExecutionException;
@@ -34,6 +35,8 @@ public class BeneficiaireCommandController {
     }
 
     @PostMapping("/add")
+    @ApiResponse(responseCode = "201", description = "Bénéficiaire créé", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "400", description = "Données du bénéficiaire invalides")
     public CompletableFuture<ResponseEntity<Map<String, String>>> creer(@RequestBody CreerBeneficiaireRequest demande) {
         String id = UUID.randomUUID().toString();
         return commandGateway.send(new CreerBeneficiaireCommand(

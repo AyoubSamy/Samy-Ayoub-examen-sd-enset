@@ -1,5 +1,6 @@
 package net.ayoub.beneficiaireservice.query.controllers;
 
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import net.ayoub.beneficiaireservice.query.entities.Beneficiaire;
 import net.ayoub.beneficiaireservice.query.queries.ListerBeneficiairesQuery;
 import net.ayoub.beneficiaireservice.query.queries.TrouverBeneficiaireQuery;
@@ -29,6 +30,8 @@ public class BeneficiaireQueryController {
     }
 
     @GetMapping("/{id}")
+    @ApiResponse(responseCode = "200", description = "Bénéficiaire trouvé", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "404", description = "Bénéficiaire introuvable")
     public CompletableFuture<ResponseEntity<Beneficiaire>> trouver(@PathVariable String id) {
         return queryGateway.query(new TrouverBeneficiaireQuery(id), ResponseTypes.optionalInstanceOf(Beneficiaire.class))
                 .thenApply(ResponseEntity::of);
