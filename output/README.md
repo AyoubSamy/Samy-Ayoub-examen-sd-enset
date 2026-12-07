@@ -67,3 +67,84 @@ Ouvrir [Swagger UI](http://localhost:8081/swagger-ui/index.html). Pour chaque sc
 | Rejeu des événements depuis Axon Server | Les deux bénéficiaires réapparaissent dans une base H2 neuve |
 
 [Méthodologie du TP CQRS et Event Sourcing avec Axon](https://github.com/AyoubSamy/Activit-Pratique-N-4---CQRS-et-Event-Sourcing-avec-AXON-et-Spring-Cloud)
+
+## Question 4 — Service de gestion des virements
+
+Le `CommandGateway` transmet les commandes à l’agrégat. La création et les changements d’état produisent des événements stockés dans Axon Server. La projection H2 applique les événements dans l’ordre et expose les virements via le `QueryGateway`.
+
+```mermaid
+flowchart LR
+    POST["POST création / PATCH état"] --> CG[CommandGateway]
+    CG --> A[VirementAggregate]
+    A --> S[(Axon Server)]
+    S --> P[VirementEventHandler]
+    P --> H[(H2)]
+    GET["GET liste / détail"] --> Q[QueryGateway]
+    Q --> RH[VirementQueryHandler]
+    RH --> H
+```
+
+### Règles du POC
+
+- Le montant doit être strictement supérieur à **100 DH**. Une méthode privée simule le solde de chaque compte source à **1 000 DH**. Un montant égal au solde est accepté.
+- La date est renseignée à la création et l’état initial est `PENDING`.
+- Les seules transitions autorisées sont `PENDING → EXECUTED`, `PENDING → REJECTED` et `PENDING → CANCELED`. Les trois états d’arrivée sont terminaux. Une transition interdite renvoie `409 Conflict`.
+
+### Lancer le service
+
+Réutiliser l’instance locale d’Axon Server utilisée à la question 3. Depuis la racine du dépôt, lancer le module.
+
+```powershell
+cd virement-service
+mvn spring-boot:run
+```
+
+### Scénarios à capturer dans Swagger UI
+
+Ouvrir [Swagger UI](http://localhost:8082/swagger-ui/index.html). Déplier chaque opération et cliquer sur **Try it out**, puis sur **Execute**. Enregistrer les images dans `output/docs/screenshots/`. Chaque capture doit montrer la méthode, l’URL et la section **Server response**.
+
+1. **Création** — Exécuter `POST /commands/virements/add` avec le JSON ci-dessous. Remplacer `ID_BENEFICIAIRE` par l’identifiant créé à la question 3. Capturer le `201` et noter l’identifiant du **virement** retourné.
+
+   ```json
+   {
+     "beneficiaireId": "ID_BENEFICIAIRE",
+     "ribCompteDebite": "001234567890123456789012",
+     "montant": 250.50,
+     "description": "Virement de test",
+     "type": "NORMAL"
+   }
+   ```
+
+   > Emplacement de `q4-01-creation.png`. Insérer `![Création du virement](docs/screenshots/q4-01-creation.png)`.
+
+2. **Seuil** — Renvoyer le même `POST` avec `"montant": 100`. Capturer le `400` et le message sur le seuil.
+
+   > Emplacement de `q4-02-seuil.png`. Insérer `![Refus du montant égal à 100 DH](docs/screenshots/q4-02-seuil.png)`.
+
+3. **Solde** — Renvoyer le `POST` avec `"montant": 1000.01`. Capturer le `400` et le message de solde insuffisant.
+
+   > Emplacement de `q4-03-solde.png`. Insérer `![Refus pour solde insuffisant](docs/screenshots/q4-03-solde.png)`.
+
+4. **Transition autorisée** — Exécuter `PATCH /commands/virements/{id}/etat` avec l’identifiant du virement et `{"etat":"EXECUTED"}`. Vérifier le `204` puis exécuter `GET /query/virements/{id}`. Si la projection affiche encore `PENDING`, renvoyer le `GET` après une seconde. Capturer le `200` où apparaît `EXECUTED`.
+
+   > Emplacement de `q4-04-projection-executee.png`. Insérer `![Virement exécuté dans la projection](docs/screenshots/q4-04-projection-executee.png)`.
+
+5. **Transition interdite** — Exécuter le même `PATCH` avec `{"etat":"CANCELED"}`. Capturer le `409` et le refus de passer de `EXECUTED` à `CANCELED`.
+
+   > Emplacement de `q4-05-transition-interdite.png`. Insérer `![Refus du changement depuis un état terminal](docs/screenshots/q4-05-transition-interdite.png)`.
+
+6. **Historique** — Exécuter `GET /commands/virements/events/{id}` avec le même identifiant. Capturer le `200` et les deux événements `VirementCreeEvent` et `EtatVirementChangeEvent`.
+
+   > Emplacement de `q4-06-evenements.png`. Insérer `![Historique des événements Axon](docs/screenshots/q4-06-evenements.png)`.
+
+### Résultats vérifiés
+
+| Vérification | Résultat |
+| --- | --- |
+| Test Maven de démarrage sur H2 en mémoire | 1 test réussi |
+| Création entre les bornes et au solde exact de 1 000 DH | HTTP 201, état initial `PENDING` |
+| Montant inférieur ou égal à 100 DH, manquant ou supérieur à 1 000 DH | HTTP 400 |
+| Passage de `PENDING` à chacun des trois états terminaux | HTTP 204 et état projeté dans H2 |
+| Retour à `PENDING`, répétition ou changement d’un état terminal | HTTP 409, aucun événement en plus |
+| Lecture ou mise à jour d’un identifiant inconnu | HTTP 404 |
+| Rejeu depuis Axon Server dans une base H2 neuve | Les trois virements sont reconstruits avec leurs états finaux |
