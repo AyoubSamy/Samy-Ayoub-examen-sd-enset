@@ -1,0 +1,58 @@
+This lecture transcript covers the creation and progressive refactoring of a **Spring Boot microservice** (`bank-account-service`) designed to manage bank accounts, moving from a quick prototype to an architecture following industry best practices.
+
+---
+
+### 1. Project Initialization & Configuration
+
+* **Setup:** Created via Spring Initializr (`Spring Boot 2.7.3`, `Java 17`, `Jar` packaging).
+* **Dependencies:**
+* **Spring Web** (imperative Spring MVC model, contrasted briefly with reactive Spring WebFlux).
+* **Spring Data JPA** & **H2 Database** (in-memory database for rapid testing).
+* **Lombok** (boilerplate reduction via `@Data`, `@NoArgsConstructor`, `@AllArgsConstructor`, and `@Builder`).
+* **Spring for GraphQL** (noted as natively integrated since Spring Boot 2.7.0, reserved for the next session).
+
+
+* **Properties (`application.properties`):** Configured the server port (`8081`), H2 datasource URL (`jdbc:h2:mem:account-db`), and enabled the H2 web console (`/h2-console`).
+* **Performance Note:** Highlighted startup time (cold boot vs. native compilation using **GraalVM** for serverless/cloud environments).
+
+---
+
+### 2. Data Layer & Seeding
+
+* **Entities & Enums:**
+* Created `AccountType` enum (`CURRENT_ACCOUNT`, `SAVING_ACCOUNT`).
+* Created `BankAccount` JPA entity with fields: `id` (`String`), `createdAt` (`Date`), `balance` (`Double`), `currency` (`String`), and `type` (`@Enumerated(EnumType.STRING)`).
+
+
+* **Repository:** Created `BankAccountRepository` extending `JpaRepository<BankAccount, String>`.
+* **Data Initialization:** Used a `@Bean CommandLineRunner` in the main application class to populate the H2 database with 10 randomized accounts at startup using the Lombok `@Builder` pattern.
+
+---
+
+### 3. Exposing the REST API (Two Approaches)
+
+The instructor demonstrates two ways to expose CRUD endpoints (`GET`, `POST`, `PUT`, `DELETE`):
+
+| Approach | Implementation | Key Features & Notes |
+| --- | --- | --- |
+| **Manual `@RestController**` | Created `AccountRestController` injecting `BankAccountRepository` via constructor. | Implemented `/bankAccounts` endpoints. Added null-checks in the `PUT` method so partial updates act like `PATCH` instead of overwriting missing fields with `null`. |
+| **Spring Data REST** | Added `spring-boot-starter-data-rest` and annotated the repository with `@RepositoryRestResource`. | Auto-generates HATEOAS endpoints, pagination (`?page=0&size=2`), sorting, custom search endpoints (`/search/byType`), and **Projections** (`@Projection`) to filter exposed fields. |
+
+---
+
+### 4. API Documentation & Testing
+
+* **OpenAPI / Swagger:** Added `springdoc-openapi-ui` to automatically generate interactive API documentation at `/swagger-ui/index.html` and the JSON specification at `/v3/api-docs`.
+* **Testing:** Demonstrated testing endpoints directly via Swagger UI and importing the OpenAPI JSON link into **Postman**.
+* **Protocol Context:** Briefly compared serialization formats across architectures: XML (SOAP/WSDL), JSON (REST/GraphQL), and Protocol Buffers (gRPC).
+
+---
+
+### 5. Refactoring to Clean Architecture (Best Practices)
+
+To decouple the database schema from the API contract, the initial prototype was refactored into distinct layers:
+
+1. **DTOs (`dto` package):** Separated incoming payloads (`BankAccountRequestDTO`, omitting `id` and `createdAt`) from outgoing payloads (`BankAccountResponseDTO`).
+2. **Mappers (`mappers` package):** Created `AccountMapper` using `BeanUtils.copyProperties()` to convert between JPA entities and DTOs.
+3. **Service Layer (`service` package):** Created `AccountService` interface and `@Transactional` implementation (`AccountServiceImpl`) to handle business logic (such as generating UUIDs and timestamps) before calling the repository.
+4. **Controller Update:** Updated `AccountRestController` to communicate exclusively with `AccountService` using DTOs rather than accessing `BankAccountRepository` or entities directly.

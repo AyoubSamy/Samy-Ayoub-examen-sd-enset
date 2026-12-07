@@ -1,0 +1,42 @@
+**Identity and Access Management (IAM) with Keycloak & OAuth2 / OpenID Connect**
+
+This session introduces **Keycloak**, an open-source Identity and Access Management solution built on Quarkus and Angular, covering its initial setup, realm configuration, OAuth2 token flows, and advanced security policies.
+
+---
+
+### 1. Keycloak Setup & Core Architecture
+
+* **Deployment & Persistence:** Keycloak starts via `kc.sh start-dev` (or `kc.bat`) on port `8080`. By default, it uses an embedded file database for development, but in production it connects to relational databases like **PostgreSQL**, MySQL, or Oracle via CLI flags or environment variables.
+* **Core Entities Configured:**
+* **Realm (`bdcc-realm`):** An isolated security domain grouping applications, users, and roles.
+* **Client (`app-test`):** Represents an application (such as a frontend or microservice) allowed to request authentication, configured with **Web Origins** (e.g., `http://localhost:4200`) to prevent CORS issues.
+* **Roles & Users:** Created realm roles (`USER`, `ADMIN`), registered users (`user1`, `user2`) with permanent passwords, and mapped roles to users.
+
+
+* **Enterprise Integrations:** Supports custom login themes, **User Federation** (delegating authentication to external directories like LDAP or Active Directory), and **Identity Providers** (social logins via Google, GitHub, Facebook).
+
+---
+
+### 2. Testing OAuth2 / OpenID Connect Token Flows
+
+Using the OpenID Connect discovery endpoint (`.well-known/openid-configuration`) to locate the `/protocol/openid-connect/token` endpoint, three `grant_type` flows were tested via `POST` (`application/x-www-form-urlencoded`):
+
+| Grant Type | Required Parameters | Purpose & Token Behavior |
+| --- | --- | --- |
+| **`password`** | `client_id`, `username`, `password` (plus `client_secret` if confidential) | Direct user login. Returns an RSA-signed **Access Token** (short-lived, default `300s`, containing user claims and `realm_access` roles) and a **Refresh Token** (HMAC-signed, default `1800s`). |
+| **`refresh_token`** | `client_id`, `refresh_token` | Renews an expired Access Token without forcing the user to re-enter credentials. |
+| **`client_credentials`** | `client_id`, `client_secret` (with Service Accounts enabled) | Machine-to-machine authentication used when one backend microservice needs to call another securely. |
+
+---
+
+### 3. Advanced Security Features & Policies
+
+* **Login Customization:** Toggling options in the Realm's Login tab enables user self-registration, "Forgot Password" recovery, "Remember Me", email-based login, and email verification out of the box.
+* **Two-Factor Authentication (2FA / TOTP):** Enforcing the `Configure OTP` user action displays a QR code during login to synchronize with mobile apps like **Google Authenticator** or **Microsoft Authenticator**. It uses the **Time-Based One-Time Password (TOTP)** algorithm to generate matching 6-digit codes every 15–30 seconds offline via a shared cryptographic seed.
+* **Password Policies:** Configurable rules under Authentication Policies (expiration days, password history prevention, minimum length, uppercase/lowercase, digits, special characters, and disallowing the username).
+
+---
+
+### 4. Next Steps
+
+* **Upcoming Session:** Integrating **Keycloak** with **Spring Security** (OAuth2 Resource Server) and an **Angular** frontend to secure end-to-end microservice applications.

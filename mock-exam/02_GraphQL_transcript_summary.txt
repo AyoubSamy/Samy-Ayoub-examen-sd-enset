@@ -1,0 +1,52 @@
+This second lecture transcript covers adding a **GraphQL connector** (`spring-boot-starter-graphql`) to the existing `bank-account-service` microservice alongside the REST connector, plus handling relational entities (`Customer` and `BankAccount`) without serialization loops.
+
+---
+
+### 1. GraphQL Setup & Schema Definition
+
+* **Configuration:** Enabled the interactive browser client (**GraphiQL**) in `application.properties` via `spring.graphql.graphiql.enabled=true` (accessible at `/graphiql`, while the GraphQL endpoint itself sits at `/graphql`).
+* **Schema (`src/main/resources/graphql/schema.graphqls`):** Defined the remote interface contract using GraphQL Schema Definition Language (SDL):
+* **Object Types:** `BankAccount` (`id`, `createdAt`, `balance`, `currency`, `type`, `customer`) and `Customer` (`id`, `name`, `bankAccounts`).
+* **Input Types:** `BankAccountDTO` (`input` type used for mutation payloads containing `balance`, `currency`, and `type`).
+* **Operations:** `Query` (for read operations) and `Mutation` (for write/update/delete operations).
+
+
+
+---
+
+### 2. Implementing Queries & Mutations (`BankAccountGraphQLController`)
+
+Created a `@Controller` class where Java method names match the fields declared in the GraphQL schema:
+
+* **Queries (`@QueryMapping`):**
+* `accountsList()`: Returns `List<BankAccount>`.
+* `bankAccountById(@Argument String id)`: Fetches a single account or throws a `RuntimeException` if not found.
+* `customers()`: Returns `List<Customer>`.
+
+
+* **Mutations (`@MutationMapping`):**
+* `addAccount(@Argument BankAccountRequestDTO bankAccount)`: Delegates account creation to `AccountService` and returns `BankAccountResponseDTO`.
+* `updateAccount(@Argument String id, @Argument BankAccountRequestDTO bankAccount)`: Updates an existing account via `AccountService`.
+* `deleteAccount(@Argument String id)`: Deletes an account by ID.
+
+
+* **Testing in GraphiQL:** Demonstrated client-driven **projections** (requesting only specific fields like `id` and `balance`) and **parameterized queries** using `$variables` in the GraphiQL variables pane.
+
+---
+
+### 3. Custom Exception Handling
+
+* **Problem:** By default, Spring GraphQL masks custom Java business exceptions with a generic `"INTERNAL_ERROR"` message.
+* **Solution:** Created a `@Component` extending `DataFetcherExceptionResolverAdapter` and overrode `resolveToSingleError()`. Using `GraphqlErrorBuilder`, it forwards the exact `exception.getMessage()` (e.g., `"Account X not found"`) directly to the GraphQL client's `errors` array.
+
+---
+
+### 4. Bidirectional Relationships: GraphQL vs. REST
+
+* **Domain Expansion:** Added a `Customer` entity (`@OneToMany(mappedBy = "customer")`) linked to `BankAccount` (`@ManyToOne`), seeding 4 customers with 10 accounts each at startup.
+* **Key Architectural Takeaway:**
+
+| Aspect | GraphQL | REST (Jackson) |
+| --- | --- | --- |
+| **Circular References** | **Handled natively.** The client explicitly specifies nesting depth in the query (e.g., `Customer -> bankAccounts -> balance`), avoiding infinite loops. | **Causes `StackOverflowError` / infinite recursion** unless mitigated with DTOs or `@JsonProperty(access = Access.WRITE_ONLY)` on one side of the relationship. |
+| **Field Selection** | Dynamic per request (client chooses exact fields). | Fixed payload structure (or limited to predefined Spring Data REST `@Projection` interfaces). |

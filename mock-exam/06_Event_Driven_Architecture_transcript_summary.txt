@@ -1,0 +1,45 @@
+**Event-Driven Architecture & Real-Time Stream Processing with Apache Kafka and Spring Cloud Stream**
+
+This practical session demonstrates how to build an event-driven pipeline using **Apache Kafka**, **Spring Cloud Stream**, and **Kafka Streams**, progressing from broker setup to real-time data analytics visualized in a web browser.
+
+---
+
+### 1. Environment Setup & CLI Testing
+
+* **Containerized Broker:** Deployed **Zookeeper** (port `2181`) and **Apache Kafka** (port `9092`) via `docker-compose.yml` (`docker compose up -d`).
+* **CLI Verification:** Used `docker exec` to run `kafka-console-producer` and `kafka-console-consumer` (with `--from-beginning` to read historical messages) on topic `T1`, demonstrating Kafka's polling-based message consumption.
+
+---
+
+### 2. Spring Cloud Stream Producers & Consumers
+
+Created a Spring Boot project (Java 21) with **Spring Web**, **Spring for Apache Kafka**, **Spring for Apache Kafka Streams**, and **Spring Cloud Stream** (which abstracts the underlying broker so code remains independent of Kafka/RabbitMQ). Defined a `PageEvent` Java `record` (`name`, `user`, `date`, `duration`).
+
+| Pattern | Implementation | Configuration & Behavior |
+| --- | --- | --- |
+| **REST Producer (`StreamBridge`)** | `PageEventController` (`/publish`) | Uses `StreamBridge.send(topic, event)` to dynamically publish random `PageEvent`s to topic `T2` on HTTP GET requests. |
+| **Functional Consumer (`Consumer<PageEvent>`)** | `@Bean` `pageEventConsumer()` | Subscribes to topic `T2` via `spring.cloud.stream.bindings.pageEventConsumer-in-0.destination=T2` and logs incoming events. |
+| **Scheduled Producer (`Supplier<PageEvent>`)** | `@Bean` `pageEventSupplier()` | Acts as a continuous sensor/stream generator publishing random events (`P1`/`P2`, `U1`/`U2`) to topic `T3`. Default polling delay (`1000ms`) was tuned to `200ms` via `...producer.poller.fixed-delay=200`. |
+
+---
+
+### 3. Real-Time Analytics with Kafka Streams
+
+Implemented a functional stream processor `@Bean` (`Function<KStream<String, PageEvent>, KStream<String, Long>>`) reading from `T3` and outputting aggregated results to `T4`:
+
+1. **Filtering & Mapping:** Filtered events by duration (`> 100ms`) and re-keyed the stream by page name (`P1` or `P2`).
+2. **Windowed Aggregation:** Grouped by key (`groupByKey`) and applied a 5-second tumbling window (`TimeWindows.ofSizeWithNoGrace(Duration.ofMillis(5000))`) before calling `.count()`.
+3. **Materialized State Store:** Persisted the windowed counts into an in-memory queryable state store named `count-store` (`Materialized.as("count-store")`), tuning `commit.interval.ms` to `1000` (1 second) for faster real-time updates instead of the 30-second default.
+
+---
+
+### 4. Interactive Queries & Real-Time Web Visualization
+
+* **Server-Sent Events (`SSE`):** Added an `/analytics` endpoint in `PageEventController` returning a reactive `Flux>` (`MediaType.TEXT_EVENT_STREAM_VALUE`). Every second, it uses Kafka Streams' `InteractiveQueryService` to query `count-store` (`ReadOnlyWindowStore.fetchAll(now - 5s, now)`) and pushes the latest 5-second visit counts to connected clients.
+* **Live Charting (`index.html`):** Built a frontend page using **Smoothie Charts** (`smoothie.js`) and the browser's `EventSource` API to subscribe to `/analytics` and plot real-time time-series curves for pages `P1` (green) and `P2` (red).
+
+---
+
+### 5. Next Steps
+
+* **Upcoming Session:** Implementing **CQRS** (Command Query Responsibility Segregation) and **Event Sourcing** patterns using the **Axon Framework** and **Axon Server**.

@@ -1,0 +1,41 @@
+**End-to-End Microservice Security with Keycloak, Spring Boot, and Angular**
+
+This session demonstrates how to secure a full-stack application (`inventory-service` backend + Angular frontend) using **Keycloak** as an OAuth2 / OpenID Connect provider, implementing role-based access control (RBAC), CORS handling, and Two-Factor Authentication (2FA).
+
+---
+
+### 1. Securing the Spring Boot Backend (`OAuth2 Resource Server`)
+
+Built `inventory-service` (port `8087`) with `spring-boot-starter-oauth2-resource-server` and configured stateless JWT validation:
+
+* **Configuration (`application.properties`):** Pointed the microservice to Keycloak's realm issuer and JWK Set URI (`issuer-uri` and `jwk-set-uri` under `/realms/bdcc-realm`) so it can fetch Keycloak's public RSA key to verify JWT signatures.
+* **Security Filter Chain (`SecurityConfig`):**
+* Disabled CSRF (`csrf.disable()`) and enforced stateless sessions (`SessionCreationPolicy.STATELESS`).
+* Configured a `CorsConfigurationSource` `@Bean` to allow requests from `http://localhost:4200` (standard `@CrossOrigin` annotations fail once Spring Security intercepts preflight `OPTIONS` requests).
+* Enabled method-level security (`@EnableMethodSecurity(prePostEnabled = true)`) to protect endpoints with `@PreAuthorize("hasAuthority('ADMIN')")`.
+
+
+* **Custom JWT Converter (`JwtAuthConverter`):** By default, Spring Security only extracts authorities from the JWT's `scope` claim. Implemented a custom `Converter<Jwt, AbstractAuthenticationToken>` to parse Keycloak's nested `realm_access.roles` claim and map them into Spring `SimpleGrantedAuthority` objects.
+
+---
+
+### 2. Securing the Angular Frontend (`keycloak-angular`)
+
+Integrated `keycloak-angular` and `keycloak-js` into the Angular application (port `4200`):
+
+* **Initialization (`APP_INITIALIZER`):** Configured `KeycloakService.init()` at startup with `onLoad: 'check-sso'` and a `silent-check-sso.html` file in `assets/` to handle background SSO token checks without immediately forcing a login redirect.
+* **Route Protection (`AuthGuard`):** Extended `KeycloakAuthGuard` to intercept navigation to protected routes (`/products` requiring `ADMIN`, `/customers` requiring `USER`). Unauthenticated users are redirected to Keycloak (`keycloak.login()`), while authenticated users missing required roles are blocked.
+* **Automatic Token Injection & UI Contextualization:**
+* The `KeycloakAngularModule` automatically attaches the `Authorization: Bearer <token>` header to outgoing `HttpClient` requests.
+* Used `KeycloakService.loadUserProfile()` and `getUserRoles()` to display the logged-in username, toggle Login/Logout buttons, and dynamically hide restricted menu items (`*ngIf`).
+
+
+
+---
+
+### 3. Advanced Keycloak Features Demonstrated
+
+* **Client Configuration:** Disabled `Client authentication` (public client mode for SPAs so no `client_secret` is exposed in browser code) and configured `Valid redirect URIs` and `Web origins` (`http://localhost:4200`).
+* **Self-Registration & Default Roles:** Enabled user self-registration in Realm Login settings and assigned a default `USER` role automatically to newly registered accounts.
+* **Two-Factor Authentication (2FA / TOTP):** Enforced `Configure OTP` on specific user accounts, requiring users to scan a QR code with **Google Authenticator** and enter time-synced 6-digit codes on subsequent logins.
+* **Password Policies & Social Providers:** Configured password complexity rules (expiration, history, length, special characters) and previewed Identity Provider federation (Google, GitHub, Facebook).

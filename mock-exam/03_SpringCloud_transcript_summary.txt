@@ -1,0 +1,60 @@
+This lecture covers the core concepts of **Microservices Architecture** and provides a step-by-step live coding demonstration of building a distributed e-commerce backend using **Spring Boot** and **Spring Cloud** (Java 21).
+
+---
+
+### 1. Theoretical Foundations of Microservices
+
+* **Core Concept:** Breaking down a large, complex business domain into smaller, independent sub-domains. Each sub-domain is built as an autonomous application (microservice) that is easy to develop, test, maintain, deploy, and scale independently using its own tech stack.
+* **Three Essential Infrastructure Services:**
+1. **API Gateway:** The single entry point for external HTTP requests. It handles **routing** (forwarding requests to the right service) and **load balancing** (distributing traffic across multiple instances during horizontal scaling).
+2. **Discovery Service (Registry):** A directory where every microservice registers its name and network address upon startup (`register`), allowing other services and the gateway to locate them dynamically by name.
+3. **Config Service:** Centralizes configuration files (typically backed by a Git repository) for all microservices, enabling hot-reloading (`refresh`) without restarting services.
+
+
+* **Communication & Challenges:**
+* **Synchronous:** Direct request/response via protocols like REST, SOAP, GraphQL, gRPC, or MCP (for AI agents).
+* **Asynchronous:** Event/message-driven communication using message brokers like Apache Kafka, RabbitMQ, or ActiveMQ.
+* **Security & Monitoring:** Securing endpoints using OAuth2, OpenID Connect, and **Keycloak**; monitoring service health and metrics using **Spring Boot Actuator** (essential for container orchestrators like Kubernetes).
+
+
+
+---
+
+### 2. Hands-On Implementation (`ecom-ms-app`)
+
+The instructor builds a multi-module Maven project in IntelliJ IDEA containing four core services (skipping DTOs and business service layers for rapid prototyping):
+
+| Microservice | Port | Key Dependencies & Implementation Details |
+| --- | --- | --- |
+| **`customer-service`** | `8081` | **Stack:** Spring Web, Data JPA, H2, Lombok, Data REST, Eureka Client, Config Client, Actuator.<br>
+
+<br>**Code:** `Customer` entity + `CustomerRepository` annotated with `@RepositoryRestResource` to auto-generate CRUD REST endpoints, seeded at startup via `CommandLineRunner`. |
+| **`inventory-service`** | `8082` | **Stack:** Same as `customer-service`.<br>
+
+<br>**Code:** `Product` entity (`id`, `name`, `price`, `quantity`) + `ProductRepository` with `@RepositoryRestResource`, seeded with initial products at startup. |
+| **`discovery-service`** | `8761` | **Stack:** Netflix Eureka Server, Actuator.<br>
+
+<br>**Code:** Annotated with `@EnableEurekaServer`. Configured with `fetch-registry=false` and `register-with-eureka=false` so it does not register with itself. |
+| **`gateway-service`** | `8888` | **Stack:** Spring Cloud Reactive Gateway (WebFlux), Eureka Client, Actuator.<br>
+
+<br>**Code:** Routes traffic using Predicates (e.g., `Path=/customers/**`) and load-balanced URIs (`lb://CUSTOMER-SERVICE`). |
+
+---
+
+### 3. Routing Strategies in Spring Cloud Gateway
+
+The demonstration covers three ways to configure routes in the Gateway:
+
+1. **Static via Configuration (`application.yml` / `.properties`):** Manually mapping path predicates to hardcoded URLs (e.g., `http://localhost:8081`) or Eureka service IDs (`lb://CUSTOMER-SERVICE`). Best for external APIs not registered in Discovery.
+2. **Static via Java Bean (`RouteLocator`):** Programmatically defining routes in Java using `RouteLocatorBuilder`.
+3. **Dynamic via Discovery (`DiscoveryClientRouteDefinitionLocator`):** Defining a `@Bean` using `ReactiveDiscoveryClient` and `DiscoveryLocatorProperties`. This eliminates manual route declarations—clients simply include the microservice name in the URL (e.g., `http://localhost:8888/INVENTORY-SERVICE/products`).
+
+---
+
+### 4. Next Steps & Course Roadmap
+
+* **Immediate Lab Assignment (Part 1):** Build and test `customer-service`, `inventory-service`, `discovery-service`, and `gateway-service` with both static and dynamic routing.
+* **Upcoming Sessions:**
+* **Part 2:** Implement `billing-service` using **OpenFeign** for declarative REST communication with Customer and Inventory services, plus centralizing configs via **Spring Cloud Config Server**.
+* **Part 3:** Fault tolerance (**Resilience4j**) and security (**Keycloak**).
+* **Part 4:** Frontend integration (**Angular** + CORS) and containerization (**Docker / Docker Compose**).

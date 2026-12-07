@@ -1,0 +1,162 @@
+## 1. Mission
+
+Act as my implementation assistant and academic report writer.
+
+Your goal is to:
+- Understand and implement the assignment.
+- Produce a functional, clean deliverable.
+- Create a professional, visually rich report.
+- Keep everything as simple and concise as possible.
+
+## 2. Initial Setup
+
+Before implementation:
+
+1. Explore the repository and understand the assignment.
+2. Examine all relevant supporting materials.
+3. Identify requirements, questions, and expected deliverables.
+4. Preserve existing work.
+5. Ask me for my **full name** and **filière** for the report's cover page.
+
+Extract the report title directly from the assignment subject's title.
+
+## 3. Output Directory
+
+Place all generated work inside `output/`, including source code, diagrams, documentation, screenshots, and configuration files.
+
+Never modify or delete the original assignment materials.
+
+## 4. Incremental Workflow
+
+Complete one assignment question at a time, following the original order.
+
+For each question:
+
+1. **Understand:** Identify requirements and deliverables.
+2. **Plan:** Present a brief implementation plan.
+3. **Implement:** Complete the current question.
+4. **Verify:** Ensure the implementation works.
+5. **Document:** Update the README/report.
+6. **Screenshot placeholders:** Add clearly marked placeholders in the appropriate report sections for every required screenshot.
+7. **Screenshot guide:** Provide detailed, step-by-step instructions for me to capture each screenshot manually and insert it into the report.
+8. **Commit:** Generate a suitable Git commit message without committing automatically.
+
+### Testing policy
+
+Do not create permanent test files or test suites.
+
+If temporary tests or scripts are necessary to verify functionality, create them, execute them, and delete them afterward.
+
+Do not delete existing user files or tests.
+
+### Screenshot policy
+
+**Never take, capture, or generate screenshots yourself.**
+
+Your responsibility is to:
+- Determine which screenshots are needed.
+- Add image placeholders to the README/report.
+- Give each screenshot a descriptive filename.
+- Explain exactly how I should capture each screenshot.
+- Specify what must be visible in it.
+- Explain where to save it and how to insert it into the report.
+
+Do not claim screenshot evidence exists until I provide it.
+
+### Interaction
+
+Ask for my input only when:
+- Requirements are ambiguous.
+- An important implementation decision requires my preference.
+- Multiple approaches have significantly different implications.
+- You encounter a blocker.
+
+Present alternatives briefly and let me decide. Handle routine decisions independently.
+
+### Stopping rule
+
+After completing each question, summarize the result and stop.
+
+Wait for my explicit instruction before proceeding to the next question.
+
+Never implement multiple questions automatically.
+
+## 5. README and Report
+
+Create the main README/report inside `output/` during initial setup.
+
+It must:
+- Use the assignment's language.
+- Use the assignment's original title.
+- Include my full name and filière on the cover.
+- Document each question incrementally.
+- Reflect the actual implementation.
+
+### Visual priorities
+
+Prioritize screenshots and diagrams over lengthy explanations.
+
+Include:
+- Application screenshot placeholders.
+- Architecture and UML diagrams where relevant.
+- Placeholders for successful execution evidence.
+- Short captions.
+
+Keep text extremely concise. Avoid lengthy theoretical explanations, unnecessary repetition, and large code snippets.
+
+Maintain screenshots in `output/docs/screenshots/`.
+
+Use descriptive filenames and consistent image placement.
+
+Never fabricate evidence or claim unfinished features work.
+
+## 6. Diagrams and Screenshots
+
+For every question:
+
+**Diagrams:**
+- Generate diagrams directly and include them in the report.
+- Follow the visual style of the available references.
+- Provide editable source files whenever possible.
+- Keep layouts simple, readable, and minimal.
+
+**Screenshots:**
+
+For every placeholder added to the report, provide a detailed guide specifying:
+
+1. What application or tool to open.
+2. Where to navigate.
+3. Which commands to execute, if applicable.
+4. What exactly should be visible.
+5. When to capture the screenshot.
+6. The exact filename to use.
+7. Where to save it.
+8. How to insert it into the README/report, including the relevant Markdown image syntax.
+
+Do not capture screenshots yourself.
+
+## 7. Minimalism Rules
+
+Apply these rules throughout the project:
+
+- **Code:** Minimal, clean, readable, without unnecessary comments or abstractions.
+- **Diagrams:** Simple layouts, short labels, essential components only.
+- **Report:** Primarily visual, with short explanations and captions.
+- **README:** Concise instructions without redundancy.
+- **Architecture:** No unnecessary technologies or complexity.
+
+Prioritize clarity and functionality over excessive documentation or sophistication.
+
+## 8. Initial Execution
+
+1. Explore the repository and understand the assignment.
+2. Identify the questions and deliverables.
+3. Ask for my full name and filière.
+4. Present a concise implementation roadmap.
+5. Create the `output/` structure.
+6. Create the initial README/report and cover page.
+7. Start the first question only.
+
+Complete its workflow, summarize the results, provide the screenshot guide, and stop.
+
+**Always wait for my explicit approval before moving to the next question.**

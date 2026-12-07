@@ -1,0 +1,53 @@
+**Centralized Configuration Management with Spring Cloud Config**
+
+This lecture completes the core Spring Cloud backend architecture (`ecom-ms-app`) by introducing **`config-service`** (Port `9999`) to centralize configuration across all microservices and enable hot-reloading without service restarts.
+
+---
+
+### 1. Why Centralize Configuration?
+
+* **Eliminating Duplication:** Storing local `application.properties` files in every microservice causes heavy repetition and maintenance overhead.
+* **Environment Management:** Real-world deployments require distinct configurations across environments (`default`, `dev`, `prod`). Spring Cloud Config resolves this via file naming conventions:
+* `application.properties` — Global properties shared by all microservices.
+* `<service-name>.properties` — Service-specific default properties.
+* `<service-name>-dev.properties` / `<service-name>-prod.properties` — Environment-specific overrides that mask default values.
+
+
+* **Version Control & Security:** Configurations are stored in a **Git repository** (local or remote on GitHub/GitLab) for full version tracking. Sensitive credentials (passwords, API keys) should never be stored in Git; in production, they are fetched separately via secret managers like **HashiCorp Vault**.
+
+---
+
+### 2. Implementing `config-service` & Client Integration
+
+| Component | Configuration & Implementation Details |
+| --- | --- |
+| **`config-service`** (Port `9999`) | **Dependencies:** `spring-cloud-config-server`, `actuator`, `eureka-discovery-client`.<br>
+
+<br>**Code:** Annotated with `@EnableConfigServer`. Configured with `spring.cloud.config.server.git.uri` pointing to either a local Git folder (`file:///...`) or a remote GitHub repository. |
+| **Client Microservices** (`customer`, `inventory`, `billing`) | **Local `application.properties`:** Retains only `spring.application.name`, `server.port`, and `spring.config.import=optional:configserver:http://localhost:9999`. All other properties (H2 URLs, Actuator settings) are migrated to the central Git repo. |
+| **Reading Properties in Java** | 1. **`@Value("${property.name}")`:** Injects individual configuration values directly into fields.<br>
+
+<br>2. **`@ConfigurationProperties(prefix = "...")`:** Binds grouped properties cleanly into immutable Java `record` classes (activated via `@EnableConfigurationProperties`). |
+
+---
+
+### 3. Dynamic Hot-Reloading (`@RefreshScope` & Actuator)
+
+Modifying a configuration file and running `git commit` updates the Config Server immediately, but running microservices will not detect changes automatically without a refresh trigger:
+
+1. **Expose Actuator Endpoint:** Set `management.endpoints.web.exposure.include=health,refresh` (or `*`).
+2. **Mark Beans for Reload:** Annotate target controllers or components with `@RefreshScope` so Spring re-instantiates them and re-injects updated values upon refresh.
+3. **Trigger Refresh:** Send a `POST` request to `http://localhost:<port>/actuator/refresh` (typically automated via CI/CD webhooks like Jenkins in production).
+
+---
+
+### 4. End-to-End Startup Order & Verification
+
+To verify the entire architecture (`http://localhost:8888/BILLING-SERVICE/api/bills/1`), services must start in dependency order:
+
+1. `discovery-service` (`8761`)
+2. `config-service` (`9999`)
+3. Business microservices: `customer-service` (`8081`), `inventory-service` (`8082`), `billing-service` (`8083`)
+4. `gateway-service` (`8888`)
+
+* **Next Steps:** Deep dive into fault tolerance patterns, containerizing the entire multi-service stack with **Docker / Docker Compose**, implementing security with **Keycloak**, and building the **Angular** frontend.
