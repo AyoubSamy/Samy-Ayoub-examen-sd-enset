@@ -1,0 +1,16 @@
+server:
+  port: 8888
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: beneficiaire-service
+              uri: lb://beneficiaire-service
+              predicates:
+                - Path=/commands/beneficiaires/**,/query/beneficiaires/**
+            - id: virement-service
+              uri: lb://virement-service
+              predicates:
+                - Path=/commands/virements/**,/query/virements/**
